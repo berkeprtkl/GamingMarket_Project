@@ -1,23 +1,23 @@
 # GamingMarket — Modern Full-Stack E-Commerce Platform
 
-**GamingMarket**, oyuncu donanımları, bilgisayar bileşenleri, çevre birimleri ve hazır sistemler için geliştirilmiş modern, güvenli ve çok dilli (**TR / EN**) bir tam yığın (full-stack) e-ticaret uygulamasıdır.
+**GamingMarket** is a modern, secure, and bilingual (**EN / TR**) full-stack e-commerce platform built for gaming hardware, computer components, peripherals, and prebuilt gaming systems.
 
 ---
 
-## Teknoloji Yığını
+## Tech Stack
 
-| Katman | Teknolojiler |
-| :--- | :--- |
-| **Backend** | Java 21, Spring Boot 3.1.4, Spring Web, Spring Data JPA, Spring Security, JWT (`jjwt 0.12.5`), Bean Validation, Springdoc OpenAPI (Swagger) |
-| **Frontend** | React 18, Vite 5, Material UI v5, React Router v7, Axios |
-| **Veritabanı** | PostgreSQL (`ecommdb`) |
-| **Güvenlik** | Stateless JWT Auth, BCrypt parola hashleme, 5 hatalı denemede 15 dk hesap kilitleme, 3 aşamalı Admin Portal girişi, rol bazlı yetkilendirme (`USER` / `ADMIN`), PII maskeleme |
+| Layer        | Technologies                                                                                                                                                      |
+| :----------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Backend**  | Java 21, Spring Boot 3.1.4, Spring Web, Spring Data JPA, Spring Security, JWT (`jjwt 0.12.5`), Bean Validation, Springdoc OpenAPI (Swagger)                       |
+| **Frontend** | React 18, Vite 5, Material UI v5, React Router v7, Axios                                                                                                          |
+| **Database** | PostgreSQL (`ecommdb`)                                                                                                                                            |
+| **Security** | Stateless JWT Auth, BCrypt password hashing, 15-minute account lockout after 5 failed attempts, 3-factor Admin Portal login, RBAC (`USER` / `ADMIN`), PII masking |
 
 ---
 
-## Sistem Mimarisi
+## System Architecture
 
-Proje **katmanlı (layered) REST mimarisi** ve **istemci-sunucu ayrımı** üzerine kurulmuştur:
+The project follows a **layered REST architecture** with a decoupled Single Page Application (SPA) frontend:
 
 ```text
 GamingMarket_FinalProject/
@@ -27,101 +27,113 @@ GamingMarket_FinalProject/
 │   │   │   ├── config/              # SecurityConfig, CorsConfig, DataInitializer
 │   │   │   ├── security/            # JwtService, JwtAuthenticationFilter
 │   │   │   ├── controller/          # Product, Auth, Wishlist, Review, Order, Support, Admin
-│   │   │   ├── service/             # İş mantığı, @Transactional stok & sipariş yönetimi
+│   │   │   ├── service/             # Business logic, @Transactional stock & order workflows
 │   │   │   ├── repository/          # Spring Data JPA + JpaSpecificationExecutor
 │   │   │   ├── model/               # Product, User, Order, OrderItem, Coupon, WishlistItem, Review, SupportTicket
-│   │   │   ├── dto/                 # Request/Response Record DTO'ları ve PageResponse
+│   │   │   ├── dto/                 # Request/Response Record DTOs and PageResponse
 │   │   │   └── exception/           # BusinessException, ApiError, GlobalExceptionHandler
-│   │   └── src/main/resources/      # application.properties (ortam değişkenli)
+│   │   └── src/main/resources/      # application.properties (environment-variable driven)
 │   ├── frontend/                    # React + Vite + MUI SPA (Port: 5173)
 │   │   └── src/
-│   │       ├── api/                 # Tekil Axios istemcisi + JWT Bearer interceptor
+│   │       ├── api/                 # Unified Axios client + JWT Bearer interceptor
 │   │       ├── services/            # product, auth, wishlist, review, order, support, admin
-│   │       ├── context/             # ThemeContext (Dark/Light), LanguageContext (TR/EN), Auth, Cart, Wishlist, Search
-│   │       ├── i18n/                # Merkezi TR / EN çeviri sözlüğü
-│   │       ├── utils/               # pcCompatibility.js (PC Builder motoru), errorMessages.js
+│   │       ├── context/             # ThemeContext (Dark/Light), LanguageContext (EN/TR), Auth, Cart, Wishlist, Search
+│   │       ├── i18n/                # Centralized EN / TR translation dictionary
+│   │       ├── utils/               # pcCompatibility.js (PC Builder engine), errorMessages.js
 │   │       ├── components/          # Header, Footer, ProductCard, ProductReviews, PasswordField, Skeleton
 │   │       └── pages/               # Home, Category, ProductDetail, Cart, Checkout, Orders, PcBuilder,
 │   │                                # Login, Register, ForgotPassword, Profile, Wishlist, AdminLogin, AdminDashboard
-│   └── database/                    # PostgreSQL yedek dosyası
+│   └── database/                    # PostgreSQL database backup
 └── README.md
 ```
 
-### Mimari İlkeler
-- **Backend Katman Ayrımı:** `Controller → Service → Repository → PostgreSQL`. Veritabanı varlıkları doğrudan dışarı açılmaz; tüm yanıtlar `DTO` katmanından geçer.
-- **Merkezi Hata Yönetimi:** `GlobalExceptionHandler`, tüm iş ve doğrulama hatalarını makine tarafından okunabilir hata kodlarıyla (`ACCOUNT_LOCKED`, `INVALID_CREDENTIALS`, `ORDER_CANNOT_BE_CANCELLED_SHIPPED` vb.) döner; frontend bu kodları aktif site diline (TR/EN) çevirir.
-- **Bağımsız Admin Arayüzü:** `/admin` ve `/gm-portal/login` rotaları mağaza `Header`/`Footer` bileşenlerinden tamamen izole edilmiştir; normal kullanıcı giriş ekranından admin girişi engellenir.
+### Architectural Principles
+
+- **Layered Backend Separation:** `Controller → Service → Repository → PostgreSQL`. Database entities are never exposed directly; all API payloads pass through typed `DTO` records.
+- **Centralized Error Handling:** `GlobalExceptionHandler` returns structured machine-readable error codes (`ACCOUNT_LOCKED`, `INVALID_CREDENTIALS`, `ORDER_CANNOT_BE_CANCELLED_SHIPPED`, etc.), which the frontend dynamically translates into the active language (EN/TR).
+- **Isolated Admin Console:** `/admin` and `/gm-portal/login` routes are completely isolated from storefront `Header`/`Footer` chrome, and administrator accounts are blocked from signing in via the public customer `/login` endpoint.
 
 ---
 
-## Öne Çıkan Özellikler
+## Core Features
 
-### 1. Mağaza & Ürün Keşfi
-- **Modern Gaming UI:** Varsayılan Koyu (Dark) tema + Light geçişi, mobil Drawer menü, Hero Banner, Kategori Vitrini, Skeleton yükleme ekranları ve 404 sayfası.
-- **Çok Dilli Destek:** Tek tıkla tüm arayüz, bildirimler ve hata mesajlarında **TR / EN** geçişi.
-- **Sunucu Taraflı Arama, Filtreleme & Sayfalama:** `JpaSpecificationExecutor` ile metin araması, kategori/alt kategori, marka, fiyat aralığı, stok durumu, sıralama ve sayfalama.
+### 1. Storefront & Product Discovery
 
-### 2. Kullanıcı Hesabı & Güvenlik
-- **Kayıt, Giriş & Şifremi Unuttum:** E-posta/telefon format doğrulaması, göz ikonlu şifre göster/gizle alanları ve simüle edilmiş şifre sıfırlama akışı.
-- **Hesap Kilitleme:** 5 kez yanlış şifre girildiğinde hesap 15 dakika boyunca kilitlenir; süre dolmadan doğru şifre girilse dahi giriş engellenir.
-- **Güvenli Profil Düzenleme:** Ad-soyad, e-posta, telefon, adres ve şifre değişikliği (yeni şifre + 2. kez onay) yapılabilir; her değişiklikte mevcut şifre doğrulaması istenir.
-- **Favoriler & Değerlendirmeler:** Ürün bazlı favori listesi (Wishlist) ve yıldızlı kullanıcı yorumları.
+- **Modern Gaming UI:** Default Dark Gaming theme with instant Light mode toggle, responsive mobile Drawer menu, Hero Banner, Category Showcase, Skeleton loaders, and 404 page.
+- **Bilingual Support:** One-click **EN / TR** switching across all UI labels, toasts, and server error messages.
+- **Server-Side Search, Filtering & Pagination:** Powered by `JpaSpecificationExecutor` supporting full-text search, category/subcategory, brand, price range, stock availability, sorting, and pagination.
 
-### 3. Gerçek Sipariş, Kupon, Takip & İptal
-- **Transactional Sipariş Oluşturma:** Ürün fiyatları sunucuda doğrulanır, stok atomik olarak düşülür, `2.500 ₺` üzeri ücretsiz kargo ve kupon indirimi hesaplanır.
-- **Sipariş Geçmişi & Takip (`/orders`):** Herkese açık sipariş no sorgulamada kişisel veriler (PII) maskelenir; `Ödeme Alındı` / `Hazırlanıyor` aşamasındaki siparişler neden belirtilerek iptal edilebilir (stok iade edilir). Kargoya verilmiş siparişlerde iptal kapatılır ve iade bilgisi sunulur.
-- **Destek Talepleri (`/support`):** Müşteri talepleri `SUP-XXXXXX` koduyla veritabanına kaydedilir.
+### 2. User Accounts & Security
 
-### 4. PC Toplama Sihirbazı (`/pc-builder`)
-- **Donanım Uyumluluk Motoru:** CPU ↔ Anakart soket (`AM4`/`AM5`/`LGA1700`), Anakart ↔ RAM (`DDR4`/`DDR5`), kasa form faktörü ve canlı PSU Watt hesabı.
-- **Akıllı Bütçe & Amaç Önerici:** Hedef bütçe ve kullanım amacına (*Espor*, *2K/4K Oyun*, *Yayın & Üretkenlik*) göre stoktaki uyumlu parçalardan tek tıkla sistem kurar ve tüm parçaları sepete aktarır.
+- **Authentication & Password Reset:** Registration, login, email/phone format validation, show/hide password eye toggles, and simulated password reset flow.
+- **Brute-Force Account Lockout:** Accounts are locked for 15 minutes after 5 consecutive failed login attempts; even valid credentials are rejected until the lock expires.
+- **Protected Profile Editing:** Users can update full name, email, phone, address, and password (with double confirmation); every change requires verifying the current password.
+- **Wishlist & Reviews:** Persistent favorites list and star-rated customer product reviews.
 
-### 5. İzole Yönetim Konsolu (`/gm-portal/login` → `/admin`)
-- **3 Aşamalı Giriş:** Yönetici e-posta + şifre + sunucu taraflı Güvenlik Anahtarı (`ADMIN_ACCESS_KEY`).
-- **Yönetim Modülleri:** KPI özet kartları, kritik stok uyarıları, Ürün/Stok CRUD, Sipariş durumu güncelleme (iptal nedenleriyle birlikte) ve Destek talebi yönetimi.
+### 3. Real Orders, Coupons, Tracking & Cancellation
 
----
+- **Transactional Checkout:** Prices are verified server-side, stock is atomically deducted, free shipping applies above `2,500 ₺`, and coupon codes are validated against minimum spend rules.
+- **Order History & Tracking (`/orders`):** Public order-number tracking masks personal data (PII). Orders in `Paid` or `Processing` status can be cancelled with a required reason (automatically restoring stock); `Shipped` or `Delivered` orders cannot be cancelled and direct users to the 14-day return process.
+- **Support Tickets (`/support`):** Customer support requests are persisted in PostgreSQL with generated `SUP-XXXXXX` ticket numbers.
 
-## Temel API Uç Noktaları
+### 4. PC Builder Wizard (`/pc-builder`)
 
-| Metod & Yol | Erişim | Açıklama |
-| :--- | :--- | :--- |
-| `GET /api/products/search`, `/brands`, `/{id}` | Herkese Açık | Filtreleme, sıralama, sayfalama ve ürün detay |
-| `POST /api/auth/register`, `/login`, `/forgot-password` | Herkese Açık | Müşteri kayıt, giriş ve şifre sıfırlama simülasyonu |
-| `POST /api/auth/admin-login` | Herkese Açık | 3 aşamalı yönetici portal girişi |
-| `GET/PUT /api/auth/me` | `USER` / `ADMIN` | Profil görüntüleme ve şifre onaylı güncelleme |
-| `GET/POST/DELETE /api/wishlist` | `USER` / `ADMIN` | Favori ürün yönetimi |
-| `GET/POST /api/products/{id}/reviews` | GET Açık / POST Auth | Ürün puanlama ve yorumlar |
-| `POST /api/orders`, `GET /api/orders/track/{no}` | Herkese Açık | Sipariş oluşturma ve maskeli kargo takibi |
-| `GET /api/orders/my`, `POST /api/orders/{id}/cancel` | `USER` / `ADMIN` | Sipariş geçmişi ve nedenli iptal |
-| `GET /api/coupons/validate`, `POST /api/support` | Herkese Açık | Kupon doğrulama ve destek talebi kaydı |
-| `/api/admin/**` (`stats`, `products`, `orders`, `tickets`) | Yalnızca `ADMIN` | Yönetim konsolu CRUD ve durum güncelleme |
+- **Hardware Compatibility Engine:** Real-time validation for CPU ↔ Motherboard socket (`AM4`/`AM5`/`LGA1700`), Motherboard ↔ RAM generation (`DDR4`/`DDR5`), case form factor, and live PSU wattage meter.
+- **Smart Budget & Purpose Auto-Builder:** Automatically assembles a compatible, in-stock rig from the live catalog based on target budget and use case (_Esports / High FPS_, _2K / 4K Gaming_, _Streaming & Workstation_), with one-click Add All to Cart.
+
+### 5. Isolated Admin Console (`/gm-portal/login` → `/admin`)
+
+- **3-Factor Admin Login:** Requires administrator email, password, and server-verified Security Key (`ADMIN_ACCESS_KEY`).
+- **Management Modules:** KPI overview cards, low-stock alerts, Product/Stock CRUD, Order status management (including cancellation reasons), and Support Ticket status management.
 
 ---
 
-## Kurulum ve Çalıştırma
+## Key API Endpoints
 
-### 1. Veritabanı (PostgreSQL)
-1. PostgreSQL üzerinde `ecommdb` veritabanını oluşturun ve `SourceCode/database/gamingmarket_db_backup.sql` yedeğini geri yükleyin.
-2. Yeni tablolar (`users`, `orders`, `order_items`, `coupons`, `wishlist_items`, `reviews`, `support_tickets`) uygulama açılışında Hibernate (`ddl-auto=update`) ile otomatik oluşturulur.
+| Method & Endpoint                                          | Access                 | Description                                                    |
+| :--------------------------------------------------------- | :--------------------- | :------------------------------------------------------------- |
+| `GET /api/products/search`, `/brands`, `/{id}`             | Public                 | Filtered/paginated catalog search, brands, and product details |
+| `POST /api/auth/register`, `/login`, `/forgot-password`    | Public                 | Customer registration, login, and simulated password reset     |
+| `POST /api/auth/admin-login`                               | Public                 | 3-factor administrator portal authentication                   |
+| `GET/PUT /api/auth/me`                                     | `USER` / `ADMIN`       | Profile retrieval and password-confirmed profile update        |
+| `GET/POST/DELETE /api/wishlist`                            | `USER` / `ADMIN`       | User favorites management                                      |
+| `GET/POST /api/products/{id}/reviews`                      | GET Public / POST Auth | Product ratings and customer reviews                           |
+| `POST /api/orders`, `GET /api/orders/track/{no}`           | Public                 | Order creation and PII-masked public order tracking            |
+| `GET /api/orders/my`, `POST /api/orders/{id}/cancel`       | `USER` / `ADMIN`       | Order history and reason-based order cancellation              |
+| `GET /api/coupons/validate`, `POST /api/support`           | Public                 | Coupon validation and support ticket submission                |
+| `/api/admin/**` (`stats`, `products`, `orders`, `tickets`) | `ADMIN` Only           | Admin analytics, product CRUD, order & ticket management       |
+
+---
+
+## Setup & Running
+
+### 1. Database (PostgreSQL)
+
+1. Create a PostgreSQL database named `ecommdb` and restore `SourceCode/database/gamingmarket_db_backup.sql`.
+2. Additional tables (`users`, `orders`, `order_items`, `coupons`, `wishlist_items`, `reviews`, `support_tickets`) are created automatically on startup via Hibernate (`ddl-auto=update`).
 
 ### 2. Backend (Spring Boot)
+
 ```powershell
 cd SourceCode/backend
 $env:DB_PASSWORD="your_postgres_password"
 mvn spring-boot:run
 ```
-- API Adresi: `http://localhost:8080` · Swagger UI: `http://localhost:8080/swagger-ui.html`
-- Opsiyonel ortam değişkenleri: `DB_URL`, `DB_USERNAME`, `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_ACCESS_KEY`, `CORS_ALLOWED_ORIGINS` (bkz. `SourceCode/backend/.env.example`).
+
+- API Base URL: `http://localhost:8080` · Swagger UI: `http://localhost:8080/swagger-ui.html`
+- Optional env vars: `DB_URL`, `DB_USERNAME`, `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_ACCESS_KEY`, `CORS_ALLOWED_ORIGINS` (see `SourceCode/backend/.env.example`).
 
 ### 3. Frontend (React + Vite)
+
 ```powershell
 cd SourceCode/frontend
 npm install
 npm run dev
 ```
-- Mağaza: `http://localhost:5173` · PC Topla: `http://localhost:5173/pc-builder`
 
-### Varsayılan Test Bilgileri
-- **Admin Portalı (`/gm-portal/login`):** `admin@gamingmarket.com` / `Admin123!` / Anahtar: `GM-ADMIN-2026`
-- **Test Kuponları:** `GAMER10` (%10, min 1.000 ₺) · `WELCOME15` (%15, min 2.500 ₺)
+- Storefront: `http://localhost:5173` · PC Builder: `http://localhost:5173/pc-builder`
+
+### Default Test Credentials
+
+- **Admin Portal (`/gm-portal/login`):** `admin@gamingmarket.com` / `Admin123!` / Key: `GM-ADMIN-2026`
+- **Test Coupons:** `GAMER10` (10% off, min `1,000 ₺`) · `WELCOME15` (15% off, min `2,500 ₺`)
